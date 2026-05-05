@@ -35,6 +35,7 @@ except Exception as e:
 # initializing PyAudio ...
 pyAudio = pyaudio.PyAudio()
 
+
 def log(text, color=None, attrs=None):
     if attrs is None:
         attrs = []
@@ -65,17 +66,24 @@ def main(model='base', ui='false'):
     voice_feedback.init()
     voice_feedback.greet()
 
-    model = model + ".en"  # default langauge is set to english, you can change this anytime just refer to whisper docs
-    audio_model = whisper.load_model(model)  # loading the audio model from whisper
+    # default langauge is set to english, you can change this anytime just refer to whisper docs
+    model = model + ".en"
+    # loading the audio model from whisper
+    audio_model = whisper.load_model(model)
 
     # getting configurations from lvc-config.json file ...
-    CHUNK = config_manager.config['chunk-size']  # getting the chunk size configuration
+    # getting the chunk size configuration
+    CHUNK = config_manager.config['chunk-size']
     FORMAT = pyaudio.paInt16
-    CHANNELS = config_manager.config['channels']  # getting the number of channels from configuration
+    # getting the number of channels from configuration
+    CHANNELS = config_manager.config['channels']
     RATE = config_manager.config['rate']  # getting the frequency configuration
-    RECORD_SECONDS = config_manager.config['record-duration']  # getting the record duration
-    WAVE_OUTPUT_FILENAME = "misc/last-mic-fetch.wav"  # default file which will be overwritten in every RECORD_SECONDS
-    SPEECH_THRESHOLD = config_manager.config['speech-threshold']  # speech threshold default 4000 Hz
+    # getting the record duration
+    RECORD_SECONDS = config_manager.config['record-duration']
+    # default file which will be overwritten in every RECORD_SECONDS
+    WAVE_OUTPUT_FILENAME = "misc/last-mic-fetch.wav"
+    # speech threshold default 4000 Hz
+    SPEECH_THRESHOLD = config_manager.config['speech-threshold']
 
     # Opening Microphone Stream with above created configuration ...
     stream = pyAudio.open(format=FORMAT,
@@ -94,12 +102,16 @@ def main(model='base', ui='false'):
         enabled = os.path.exists('training-data/master-mode')
         if enabled:
             log(f'MASTER CONTROL MODE: ON', "blue", attrs=['bold'])
-            voice_feedback.speak('Activating Master Control Mode, listening ...', wait=True)
+            voice_feedback.speak(
+                'Activating Master Control Mode, listening ...', wait=True)
         else:
             config_manager.config['master-mode'] = False
-            voice_feedback.speak('You need to run master control mode setup to use this mode!', wait=True)
-            voice_feedback.speak('Turning off master control mode for this session!', wait=True)
-            log(f'Run master control mode setup before using it!', "red", attrs=['bold'])
+            voice_feedback.speak(
+                'You need to run master control mode setup to use this mode!', wait=True)
+            voice_feedback.speak(
+                'Turning off master control mode for this session!', wait=True)
+            log(f'Run master control mode setup before using it!',
+                "red", attrs=['bold'])
             log(f'Turning MASTER CONTROL MODE: OFF', "red", attrs=['bold'])
 
     # well, this is under development,
@@ -157,15 +169,17 @@ def main(model='base', ui='false'):
             frames.clear()
     else:
         # And here begins the manual mode
-        log(f'🚀 voice control ready ... responding every {RECORD_SECONDS} seconds', "blue")
+        log(f'🚀 voice control ready ... responding every {
+            RECORD_SECONDS} seconds', "blue")
         if config_manager.config['use-hot-word-in-basic-mode']:
             while True:
                 frames = []
                 chunk_array = array('h')
                 log("sleeping ...", "blue", attrs=["bold"])
                 for i in range(0, int(44100 / 1024 * 2)):
-                    data = stream.read(1024, exception_on_overflow = False)
-                    frames.append(data)  # stacking every audio frame into the list
+                    data = stream.read(1024, exception_on_overflow=False)
+                    # stacking every audio frame into the list
+                    frames.append(data)
                     chunk_array.extend(array('h', data))
                 chunk_array = trim(chunk_array)
                 if len(chunk_array) == 0:  # clip is empty
@@ -188,10 +202,12 @@ def main(model='base', ui='false'):
                 # transcribing audio ...
                 # fp16 isn't supported on every CPU using,
                 # fp32 by default.
-                result = audio_model.transcribe('training-data/hot-word-data.wav', fp16=False, language='english')
+                result = audio_model.transcribe(
+                    'training-data/hot-word-data.wav', fp16=False, language='english')
                 # analyzing results ...
                 text = result["text"].lower().strip()
-                text = "".join([ch for ch in text if ch.isalpha() or ch.isdigit() or ch == ' ']).lower()
+                text = "".join([ch for ch in text if ch.isalpha()
+                               or ch.isdigit() or ch == ' ']).lower()
                 if basic_mode_manager.compare(text):
                     log("listening ...", "magenta", attrs=["bold"])
                     voice_feedback.speak('listening', wait=True)
@@ -216,7 +232,8 @@ def main(model='base', ui='false'):
                 log("listening ...", "blue", attrs=["bold"])
                 for i in range(0, int(RATE / CHUNK * RECORD_SECONDS)):
                     data = stream.read(CHUNK, exception_on_overflow=False)
-                    frames.append(data)  # stacking every audio frame into the list
+                    # stacking every audio frame into the list
+                    frames.append(data)
                     chunk_array.extend(array('h', data))
                 chunk_array = trim(chunk_array)
                 if len(chunk_array) == 0:  # clip is empty
@@ -238,22 +255,28 @@ def main(model='base', ui='false'):
                 # checking if master control mode is enabled
                 # and performing audio analysis if enabled
                 if config_manager.config['master-mode']:
-                    log('performing master mode analysis ...', "green", attrs=['bold'])
+                    log('performing master mode analysis ...',
+                        "green", attrs=['bold'])
                     if not isMasterSpeaking():
-                        log('performing master mode analysis ... failed', "red", attrs=['bold'])
+                        log('performing master mode analysis ... failed',
+                            "red", attrs=['bold'])
                         if config_manager.config['master-mode-barrier-speech-enabled']:
-                            voice_feedback.speak(config_manager.config['master-mode-barrier-speech'], wait=True)
+                            voice_feedback.speak(
+                                config_manager.config['master-mode-barrier-speech'], wait=True)
                         continue
-                    log('performing master mode analysis ... succeeded', "green", attrs=['bold'])
+                    log('performing master mode analysis ... succeeded',
+                        "green", attrs=['bold'])
                 voice_feedback.give_transcription_feedback()
                 log("transcribing audio data ...")
                 # transcribing audio ...
                 # fp16 isn't supported on every CPU using,
                 # fp32 by default.
-                result = audio_model.transcribe(WAVE_OUTPUT_FILENAME, fp16=False, language='english')
+                result = audio_model.transcribe(
+                    WAVE_OUTPUT_FILENAME, fp16=False, language='english')
 
                 text = result["text"].lower().strip()
-                text = "".join([ch for ch in text if ch.isalpha() or ch.isdigit() or ch == ' ']).lower()
+                text = "".join([ch for ch in text if ch.isalpha()
+                               or ch.isdigit() or ch == ' ']).lower()
                 log("analyzing results ...", "magenta", attrs=["bold"])
                 # analyzing results ...
                 if command_manager.chatMode:
@@ -272,7 +295,8 @@ def analyze_text(text):
     log(f'You: {text}', "blue", attrs=["bold"])
 
     if text[len(text) - 1] in " .!?":
-        text = text[0:len(text) - 1]  # removing any punctuation from the transcribed text
+        # removing any punctuation from the transcribed text
+        text = text[0:len(text) - 1]
 
     # and here comes the command manager
     # it checks for suitable match of transcribed text against the available commands from the lvc-commands.json file
@@ -309,19 +333,24 @@ def listen_again(stream, audio_model, chunk, audio_format, channels, rate, recor
     if config_manager.config['master-mode']:
         log('performing master mode analysis ...', "green", attrs=['bold'])
         if not isMasterSpeaking():
-            log('performing master mode analysis ... failed', "red", attrs=['bold'])
+            log('performing master mode analysis ... failed',
+                "red", attrs=['bold'])
             if config_manager.config['master-mode-barrier-speech-enabled']:
-                voice_feedback.speak(config_manager.config['master-mode-barrier-speech'], wait=True)
+                voice_feedback.speak(
+                    config_manager.config['master-mode-barrier-speech'], wait=True)
             return
-        log('performing master mode analysis ... succeeded', "green", attrs=['bold'])
+        log('performing master mode analysis ... succeeded',
+            "green", attrs=['bold'])
     voice_feedback.give_transcription_feedback()
     log("transcribing audio data ...")
     # transcribing audio ...
     # fp16 isn't supported on every CPU using,
     # fp32 by default.
-    result = audio_model.transcribe(wave_output_filename, fp16=False, language='english')
+    result = audio_model.transcribe(
+        wave_output_filename, fp16=False, language='english')
     text = result["text"].lower().strip()
-    text = "".join([ch for ch in text if ch.isalpha() or ch.isdigit() or ch == ' ']).lower()
+    text = "".join([ch for ch in text if ch.isalpha()
+                   or ch.isdigit() or ch == ' ']).lower()
     log("analyzing results ...", "magenta", attrs=["bold"])
     # analyzing results ...
     if command_manager.chatMode:
